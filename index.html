@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff7e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tracing Fun">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Tracing Fun – ABC & 123</title>
+<style>
+:root{--navy:#273653;--blue:#5687e8;--cream:#fff7e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--cream);color:var(--navy);font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+header{text-align:center;padding:12px 0 8px}h1{font-size:clamp(25px,6vw,36px);margin:0;color:#355b9b}header p{margin:4px 0;color:#758198;font-size:14px}
+main{width:min(760px,100%);margin:auto}.tabs{display:flex;gap:9px;margin:10px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:12px 14px;background:#e7edfa;color:#34558d;box-shadow:0 3px 0 #d0daf0;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:none}.tabs button{flex:1;font-size:16px}.active{background:var(--blue)!important;color:white!important;box-shadow:0 3px 0 #3d6fc9}
+.panel{background:#fffefa;border:2px solid #f0e6d2;border-radius:25px;padding:12px;box-shadow:0 8px 22px #786a4c12}
+.progress{height:8px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:2px 3px 12px}#progressFill{height:100%;width:0;background:linear-gradient(90deg,#77c9a4,#5b91ed);border-radius:20px;transition:width .2s}
+.prompt{text-align:center;font-weight:850;font-size:19px}.hint{text-align:center;color:#7a879a;font-size:14px;margin:4px 0 8px;min-height:20px}
+.board{height:min(48vh,390px);min-height:250px;position:relative;overflow:hidden;border-radius:18px;background:repeating-linear-gradient(to bottom,#fff 0,#fff 32%,#eaf0f6 32.5%,#fff 33%);touch-action:none}
+#guide,#ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#guide text{font-family:Arial,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:none;stroke:#aebed3;stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round}
+#guide .letter{font-size:265px}#guide .number{font-size:235px}#ink{pointer-events:none}#ink path{fill:none;stroke:#ff875e;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}.toolbar button{padding:13px 5px;font-size:14px}
+#retry{background:#fff0f2;color:#a34c60;box-shadow:0 3px 0 #f4d5dc}#next{background:#e2f5eb;color:#267653;box-shadow:0 3px 0 #c8e8d6}#speak{background:#fff3ce;color:#856014;box-shadow:0 3px 0 #f1e2ad}
+.choices{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0 2px}.choices button{min-width:36px;padding:8px 10px;font-size:14px}
+.reward{text-align:center;min-height:25px;margin-top:8px;font-weight:800;color:#29956d}.note{text-align:center;font-size:12px;color:#8993a3;margin:9px 0 2px}
+@media(max-height:700px){header{padding-top:6px}.board{height:42vh;min-height:210px}.choices{margin-top:8px}}
+</style>
+</head>
+<body>
+<header><h1>🌈 Tracing Fun</h1><p>Little fingers, big learning!</p></header>
+<main>
+<div class="tabs"><button id="lettersTab" class="active" type="button">🔤 ABC Letters</button><button id="numbersTab" type="button">🔢 Numbers 1–10</button></div>
+<section class="panel">
+<div class="progress"><div id="progressFill"></div></div><div class="prompt" id="prompt">Trace the letter A</div><div class="hint" id="hint">A is for Apple 🍎</div>
+<div class="board" id="board">
+<svg id="guide" viewBox="0 0 600 390" preserveAspectRatio="none" aria-hidden="true"><text id="glyph" class="letter" x="300" y="195">A</text></svg>
+<svg id="ink" viewBox="0 0 600 390" preserveAspectRatio="none" aria-hidden="true"></svg>
+</div>
+<div class="toolbar"><button id="speak" type="button">🔊 Hear it</button><button id="retry" type="button">↻ Retry</button><button id="next" type="button">Next ➜</button></div>
+<div class="reward" id="reward" aria-live="polite"></div><div class="choices" id="choices"></div><div class="note">Trace the dotted shape with your finger. Tap Retry to start again.</div>
+</section>
+</main>
+<script>
+(()=>{
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const W=['Apple 🍎','Ball ⚽','Cat 🐱','Dog 🐶','Elephant 🐘','Fish 🐟','Grapes 🍇','House 🏠','Ice cream 🍦','Juice 🧃','Kite 🪁','Lion 🦁','Moon 🌙','Nest 🪺','Orange 🍊','Penguin 🐧','Queen 👑','Rabbit 🐰','Sun ☀️','Tree 🌳','Umbrella ☂️','Van 🚐','Whale 🐳','Xylophone 🎵','Yak 🦬','Zebra 🦓'];
+const N=['One 🍓','Two 🦋','Three ⭐','Four 🚗','Five 🖐️','Six 🐝','Seven 🌈','Eight 🐙','Nine 🎈','Ten 🎂'];
+let mode='letters',idx=0,paths=[],activePath=null;
+const $=id=>document.getElementById(id),ink=$('ink'),glyph=$('glyph'),board=$('board');
+function current(){return mode==='letters'?A[idx]:String(idx+1)}
+function clear(){paths=[];activePath=null;ink.innerHTML='';$('reward').textContent=''}
+function render(){
+const v=current();glyph.textContent=v;glyph.setAttribute('class',mode==='letters'?'letter':'number');
+$('prompt').textContent=(mode==='letters'?'Trace the letter ':'Trace the number ')+v;
+$('hint').textContent=mode==='letters'?v+' is for '+W[idx]:N[idx];
+$('progressFill').style.width=((idx+1)/(mode==='letters'?26:10)*100)+'%';
+$('next').textContent=idx===(mode==='letters'?25:9)?'Again ↻':'Next ➜';
+$('lettersTab').classList.toggle('active',mode==='letters');$('numbersTab').classList.toggle('active',mode==='numbers');
+makeChoices();clear();
+}
+function makeChoices(){
+const root=$('choices');root.innerHTML='';
+(mode==='letters'?A:Array.from({length:10},(_,i)=>String(i+1))).forEach((v,i)=>{
+const b=document.createElement('button');b.type='button';b.textContent=v;if(i===idx)b.classList.add('active');
+b.addEventListener('click',()=>{idx=i;render()});root.appendChild(b);
+});
+}
+function step(){idx=(idx+1)%(mode==='letters'?26:10);render()}
+function speak(){
+const msg=mode==='letters'?current()+'. '+W[idx].replace(/[^a-z ]/gi,''):current();
+if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.rate=.78;u.pitch=1.15;speechSynthesis.speak(u)}
+else $('reward').textContent='Sound is not available in this browser.';
+}
+function point(e){const r=board.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*600,y:(e.clientY-r.top)/r.height*390}}
+function draw(){
+ink.innerHTML='';for(const pts of paths){if(!pts.length)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');let d='M '+pts[0].x+' '+pts[0].y;for(let i=1;i<pts.length;i++)d+=' L '+pts[i].x+' '+pts[i].y;p.setAttribute('d',d);ink.appendChild(p)}
+}
+board.addEventListener('pointerdown',e=>{e.preventDefault();board.setPointerCapture(e.pointerId);activePath=[point(e)];paths.push(activePath);draw()});
+board.addEventListener('pointermove',e=>{if(!activePath)return;e.preventDefault();activePath.push(point(e));draw()});
+function stop(){if(activePath){activePath=null;$('reward').textContent='⭐ Great tracing!'}}
+board.addEventListener('pointerup',stop);board.addEventListener('pointercancel',stop);board.addEventListener('lostpointercapture',stop);
+$('lettersTab').addEventListener('click',()=>{mode='letters';idx=0;render()});
+$('numbersTab').addEventListener('click',()=>{mode='numbers';idx=0;render()});
+$('retry').addEventListener('click',clear);$('next').addEventListener('click',step);$('speak').addEventListener('click',speak);
+render();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body></html>
